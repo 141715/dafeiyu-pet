@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>persistent-chat-test</title></head>
+<body style="margin:0;background:#fafafa">
+<script src="../../../dsh-pet/runtime/electron-helper/shared-core.js"></script>
+<script>
+const { ipcRenderer } = require('electron');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(fn, timeout = 5000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    if (fn()) return;
+    await sleep(40);
+  }
+  throw new Error('waitFor timed out');
+}
+(async () => {
+  const results = [];
+  try {
+    const base = new URLSearchParams(location.search).get('base');
+    let closeCount = 0;
+    let captureCount = 0;
+    const mount = PetShared.mountChatDialog({
+      petId: 'main',
+      surface: 'desktop',
+      baseUrl: base,
+      getAnchor: () => ({ x: 60, y: 60 }),
+      capture: async () => {
+        captureCount += 1;
+        return { base64: 'AAAA', mediaType: 'image/jpeg', bytes: 12, width: 800, height: 600, previewUrl: 'data:image/jpeg;base64,AAAA' };
+      },
+      onClose: () => { closeCount += 1; },
+    });
+    const root = document.querySelector('.dsh-pet-chat');
+    if (!root) throw new Error('dialog root missing');
+    if (root.getBoundingClientRect().width < 280) throw new Error('dialog is not wide enough: ' + root.getBoundingClientRect().width);
+    const closeBtn = root.querySelector('.dsh-pet-chat-close');
+    if (!closeBtn) throw new Error('close button missing');
+    if (!closeBtn.title.includes('关闭')) throw new Error('close title missing');
+    const input = root.querySelector('textarea.dsh-pet-chat-input');
+    await waitFor(() => document.querySelectorAll('.dsh-pet-chat-log-row').length >= 2);
+    results.push('initial history rendered');
+    if (root.style.minWidth !== 'min(300px, 78vw)') throw new Error('min width patch missing');
+
+    input.value = '你好大肥鱼';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+    await waitFor(() => !input.disabled && input.value === '' && document.body.textContent.includes('精简一号回复'));
+    if (!root.isConnected) throw new Error('dialog closed after first send');
+    if (closeCount !== 0) throw new Error('onClose fired after send');
+    if (captureCount !== 1) throw new Error('automatic screen capture should run exactly once for the first text-only send, got ' + captureCount);
+    let stats = await (await fetch(new URL('/stats', base).href)).json();
+    if (!stats.lastAttachmentBytes) throw new Error('first text-only send did not carry the auto screen attachment');
+    if (!document.body.textContent.includes('[带图]')) throw new Error('history log does not mark the auto-captured image');
+    results.push('dialog stayed open after send #1; input cleared; reply shown');
+    results.push('text-only send auto-captured the screen once and attached it');
+    if (document.querySelectorAll('.dsh-pet-chat-log-row').length < 4) throw new Error('log rows missing after send #1');
+
+    input.value = '再说一句';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+    await waitFor(() => !input.disabled && input.value === '' && document.body.textContent.includes('精简二号回复'));
+    if (!root.isConnected) throw new Error('dialog closed after second send');
+    if (closeCount !== 0) throw new Error('onClose fired after send #2');
+    if (captureCount !== 2) throw new Error('automatic screen capture should run once per text-only send, got ' + captureCount);
+    stats = await (await fetch(new URL('/stats', base).href)).json();
+    if (!stats.lastAttachmentBytes) throw new Error('second text-only send did not carry the auto screen attachment');
+    const rows = [...document.querySelectorAll('.dsh-pet-chat-log-row')].map((r) => r.textContent);
+    if (rows.length < 6) throw new Error('expected >=6 log rows after two rounds, got ' + rows.length);
+    if (!rows.some((t) => t.includes('你：你好大肥鱼')) || !rows.some((t) => t.includes('大肥鱼：精简一号回复'))) throw new Error('first round missing from log');
+    if (!rows.some((t) => t.includes('你：再说一句')) || !rows.some((t) => t.includes('大肥鱼：精简二号回复'))) throw new Error('second round missing from log');
+    results.push('second consecutive send works without closing');
+
+    // Manual close via the visible × button.
+    closeBtn.click();
+    await sleep(80);
+    if (document.querySelector('.dsh-pet-chat')) throw new Error('dialog still in DOM after × click');
+    if (closeCount !== 1) throw new Error('onClose should fire exactly once after × click, got ' + closeCount);
+    results.push('manual close button closes dialog');
+
+    ipcRenderer.send('pet-test-result', { ok: true, results });
+  } catch (err) {
+    ipcRenderer.send('pet-test-result', { ok: false, error: String(err && err.stack || err), results });
+  }
+})();
+</script>
+</body></html>

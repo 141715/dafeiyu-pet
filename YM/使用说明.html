@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>大肥鱼 AI 陪伴桌宠 · 可移植源码副本</title>
+  <style>
+    :root { --ink:#1d2d44; --muted:#5f6f82; --line:#dbe4ee; --card:#ffffff; --bg:#eef4fb; --blue:#3b82c4; --warm:#e6a817; --green:#2f9e6f; }
+    * { box-sizing: border-box; }
+    body { margin:0; color:var(--ink); background:linear-gradient(160deg,#eaf3fb,#f7fbff 55%,#fff9ec); font-family:"Microsoft YaHei UI","Segoe UI",sans-serif; line-height:1.7; }
+    main { max-width:1080px; margin:0 auto; padding:36px 22px 60px; }
+    header.hero { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:26px 30px; box-shadow:0 14px 40px rgba(41,78,120,.10); }
+    .kicker { color:var(--blue); font-weight:700; letter-spacing:.05em; font-size:.86rem; }
+    h1 { margin:.2em 0 .2em; font-size:2.1rem; }
+    h2 { margin:1.6em 0 .4em; font-size:1.38rem; }
+    h3 { margin:1.1em 0 .2em; font-size:1.04rem; }
+    p { margin:.45em 0; }
+    .muted { color:var(--muted); }
+    .hero img { display:block; width:min(100%,620px); margin:1.1em auto .2em; border-radius:14px; border:1px solid var(--line); background:#f7fbff; }
+    .badges { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 2px; }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; background:#e8f2ff; color:#1e5c9a; font-size:.86rem; font-weight:600; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; margin-top:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; box-shadow:0 8px 26px rgba(41,78,120,.06); }
+    .card.full { grid-column:1 / -1; }
+    .notice { margin-top:10px; padding:10px 13px; border-radius:10px; background:#fff8e3; border:1px solid #f1dfac; }
+    code { background:#edf2f8; padding:1px 5px; border-radius:5px; font-size:.93em; }
+    pre { background:#0f2238; color:#e7f1ff; padding:14px 16px; border-radius:12px; overflow:auto; line-height:1.55; font-size:.9rem; }
+    table { width:100%; border-collapse:collapse; margin:10px 0; font-size:.94rem; }
+    th, td { text-align:left; border-bottom:1px solid var(--line); padding:8px 6px; vertical-align:top; }
+    th { color:var(--muted); font-weight:600; white-space:nowrap; }
+    ol, ul { padding-left:1.35em; margin:.4em 0; }
+    a { color:#1f6fb2; }
+    .avatar { width:74px; height:74px; object-fit:contain; border-radius:16px; background:#f3f8ff; border:1px solid var(--line); }
+    footer { color:var(--muted); font-size:.86rem; text-align:center; margin-top:28px; }
+    @media(max-width:640px){ main{padding:20px 12px 40px;} header.hero{padding:20px;} h1{font-size:1.65rem;} }
+  </style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="kicker">可移植源码副本 · 与正在运行的桌宠本体分开</div>
+    <h1>大肥鱼 AI 陪伴桌宠</h1>
+    <p>这是从当前运行中的桌宠整理出来的<strong>独立副本</strong>：源码在 <code>YM</code>，用到的图片单独放在同级的 <code>inm</code>。不会改动正在运行的本体，也没有写死本机盘符路径。</p>
+    <div class="badges">
+      <span class="badge">源码：YM/dsh-pet</span>
+      <span class="badge">图片：../inm</span>
+      <span class="badge">相对路径引用</span>
+      <span class="badge">dsh-pet 0.4.14</span>
+    </div>
+    <img src="../inm/docs/official-tri-view.png" alt="大肥鱼官方三视图">
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <img class="avatar" src="../inm/docs/official-logo.png" alt="大肥鱼 Logo">
+      <h2>这份副本包含什么</h2>
+      <ul>
+        <li><code>YM/dsh-pet</code>：已打补丁的 dsh-pet 0.4.14 完整插件包（<code>src</code> 源码、<code>lib</code> 构建产物、<code>runtime/electron-helper</code> 桌面运行时代码、动画与表情资源、上游声明）。</li>
+        <li><code>YM/patches</code>：我们全部自定义修改的 diff、已打补丁文件和测试脚本。</li>
+        <li><code>YM/config/main-config.jsonc</code>：大肥鱼的配置示例。</li>
+        <li><code>inm/assets</code> 与 <code>inm/docs</code>：按你的要求单独复制的图片素材。</li>
+      </ul>
+      <p class="muted">运行用的 <code>dsh-pet/assets</code> 里仍保留包内素材，这是插件自身加载所必需的；<code>inm</code> 是另外一份图片库，两者互不影响。</p>
+    </section>
+
+    <section class="card">
+      <h2>已包含的能力</h2>
+      <ul>
+        <li>右键「识别桌面」、常驻对话窗、发送时自动看屏、识别回复精简。</li>
+        <li>后台自动看屏主动搭话：<strong>鼠标静止 ≥800ms 才截屏</strong>；游戏/视频每 3 秒，普通新内容稳定 3 秒；右键可关。</li>
+        <li>15 分钟没人理自动吃白饭，20 分钟自己玩游戏。</li>
+        <li>每半小时报时；每天 08:00 / 12:00 / 20:00 天气；官方预警、暴雨/结冰/升温降温等提醒。</li>
+        <li>DeepSeek 账号聊天模式 + 账号余额查询。</li>
+      </ul>
+    </section>
+
+    <section class="card full">
+      <h2>在另一台 Windows 电脑上使用</h2>
+      <ol>
+        <li>把 <code>YM</code> 和 <code>inm</code> 两个文件夹<strong>一起</strong>复制到同一父目录下（保持同级，图片的相对引用才有效）。</li>
+        <li>目标电脑先安装 <strong>DeepSeek Harness（DSH）</strong> 并登录可用模型；这不是独立 exe，而是 <code>dsh-pet</code> 插件工程。</li>
+        <li>在 DSH 插件管理安装原版 <code>dsh-pet@0.4.14</code>，关闭 DSH；备份目标 profile 的 <code>node_modules/dsh-pet</code>，再用本副本的 <code>YM/dsh-pet</code> 整个替换（目录名保持 <code>dsh-pet</code>）。重启 DSH。</li>
+        <li>把 <code>config/main-config.jsonc</code> 合并到目标机器 DSH 数据目录的 <code>dsh-pet/main-config.jsonc</code>；如果目标账号没有 <code>deepseek-account</code> 提供商，删掉/改写 <code>chatModel</code>、<code>whisperModel</code>、<code>balanceProvider</code>，让桌宠跟随本机 DSH 的模型。</li>
+        <li>首次启动可能按原版机制联网下载 Electron 桌面助手运行时；天气与预警需联网访问公开天气接口。</li>
+      </ol>
+      <div class="notice"><b>路径约定：</b>本页的图片全部用 <code>../inm/docs/...</code> 引用；测试页脚本用 <code>../../../dsh-pet/runtime/electron-helper/shared-core.js</code>；运行时代码只使用包内相对资源和相对路由，没有写死 C:、F: 盘绝对路径。</div>
+    </section>
+
+    <section class="card full">
+      <h2>目录一览</h2>
+      <pre>deepY/
+├─ YM/                              ← 源码副本
+│  ├─ dsh-pet/                      ← 已打补丁的完整 dsh-pet 0.4.14 插件
+│  ├─ patches/dsh-pet-0.4.14/       ← 补丁 diff、已改文件、测试
+│  ├─ config/main-config.jsonc      ← 配置示例
+│  ├─ 使用说明.html
+│  └─ README.md
+└─ inm/                             ← 用到的图片（同级）
+   ├─ assets/memes · assets/pic · assets/logo.png ...
+   ├─ docs/official-logo.png · docs/official-tri-view.png · docs/icon.*
+   └─ 图片清单.json</pre>
+    </section>
+  </div>
+  <footer>大肥鱼 AI 陪伴桌宠 · 可移植源码副本 · 上游 PC2005-cloud/dsh-pet（MIT）</footer>
+</main>
+</body>
+</html>

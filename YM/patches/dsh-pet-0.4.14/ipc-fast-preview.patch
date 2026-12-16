@@ -1,0 +1,78 @@
+﻿diff --git "a/F:\\deep1\\DFY\\patches\\dsh-pet-0.4.14\\runtime\\electron-helper\\main\\ipc.js.orig" "b/C:\\Users\\43771\\.dsh\\profiles\\desktop\\node_modules\\dsh-pet\\runtime\\electron-helper\\main\\ipc.js"
+index 25b4ffe..7a7980d 100644
+--- "a/F:\\deep1\\DFY\\patches\\dsh-pet-0.4.14\\runtime\\electron-helper\\main\\ipc.js.orig"
++++ "b/C:\\Users\\43771\\.dsh\\profiles\\desktop\\node_modules\\dsh-pet\\runtime\\electron-helper\\main\\ipc.js"
+@@ -2,6 +2,7 @@
+ const { BrowserWindow, desktopCapturer, screen } = require('electron');
+ const { activateLinuxBrowser } = require('../linux-activate.js');
+ const { decideWindowIgnore } = require('../pointer-target.js');
++const { fetchWeatherBrief } = require('./weather-brief.js');
+ /**
+  * 渲染端到主进程的 ipc：窗口跟随、飞行状态、碰撞转发、穿透翻转、输入租约，以及非桌面形态的「打开网站」。
+  *
+@@ -205,23 +206,59 @@ function registerIpc({ ipcMain, petWindows, shell, openTarget, petRoute }) {
+    * 截一帧桌面：只取宠物所在那块屏，按物理像素请求缩略图，回一次 JPEG base64。
+    * 不做流、不落盘；渲染端拿到后与上传图片走同一条预算编码。
+    */
+-  ipcMain.handle('pet:capture-screen', async (event) => {
++  ipcMain.handle('pet:capture-screen', async (event, options) => {
+     const win = BrowserWindow.fromWebContents(event.sender);
+     const display = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay();
+     const scale = display.scaleFactor || 1;
+-    const size = {
+-      width: Math.max(1, Math.min(4096, Math.round(display.size.width * scale))),
+-      height: Math.max(1, Math.min(4096, Math.round(display.size.height * scale))),
+-    };
++    // [DFY auto-screen patch] Fast preview for the once-per-second local
++    // fingerprint check (480px wide JPEG). Normal/full captures stay at
++    // physical resolution for the actual model message.
++    const fast = !!(options && options.fast === true);
++    const size = fast
++      ? {
++          width: 480,
++          height: Math.max(1, Math.round((480 * display.size.height) / Math.max(1, display.size.width))),
++        }
++      : {
++          width: Math.max(1, Math.min(4096, Math.round(display.size.width * scale))),
++          height: Math.max(1, Math.min(4096, Math.round(display.size.height * scale))),
++        };
+     const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
+     // display_id 是字符串；取不到对应屏时退回第一块，总比"点了没反应"好
+     const source = sources.find((item) => String(item.display_id) === String(display.id)) ?? sources[0];
+     if (!source || source.thumbnail.isEmpty()) return null;
+     const thumbnail = source.thumbnail;
+     const { width, height } = thumbnail.getSize();
+-    const data = thumbnail.toJPEG(85).toString('base64');
++    const data = thumbnail.toJPEG(fast ? 70 : 85).toString('base64');
+     return { mediaType: 'image/jpeg', data, width, height, bytes: Math.floor((data.length * 3) / 4) };
+   });
++
++  // [DFY weather/time patch] Local weather brief for the renderer's scheduled
++  // reports and weather-alert watcher. Fetches in the main process, so the
++  // helper page does not depend on upstream CORS headers.
++  ipcMain.handle('pet:weather-brief', async () => {
++    try {
++      return await fetchWeatherBrief();
++    } catch (error) {
++      return { ok: false, error: error && error.message ? error.message : String(error) };
++    }
++  });
++
++  // [DFY mouse-idle gate] Cheap cursor sampler for the automatic screen watcher.
++  // The renderer only takes a preview/screenshot while the mouse has been
++  // stationary for a while, so moving the mouse never competes with screen
++  // capture / canvas work. Never reads or logs any content.
++  let lastCursorPoint = screen.getCursorScreenPoint();
++  let lastCursorMovedAt = Date.now();
++  const cursorIdleTimer = setInterval(() => {
++    const point = screen.getCursorScreenPoint();
++    if (point.x !== lastCursorPoint.x || point.y !== lastCursorPoint.y) {
++      lastCursorPoint = point;
++      lastCursorMovedAt = Date.now();
++    }
++  }, 200);
++  if (typeof cursorIdleTimer.unref === 'function') cursorIdleTimer.unref();
++  ipcMain.handle('pet:pointer-idle-ms', () => Math.max(0, Date.now() - lastCursorMovedAt));
+ }
+ 
+ module.exports = { registerIpc };

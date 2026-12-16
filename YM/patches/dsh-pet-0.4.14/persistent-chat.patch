@@ -1,0 +1,187 @@
+﻿diff --git "a/F:\\deep1\\DFY\\patches\\dsh-pet-0.4.14\\runtime\\electron-helper\\shared-core.js.orig" "b/C:\\Users\\43771\\.dsh\\profiles\\desktop\\node_modules\\dsh-pet\\runtime\\electron-helper\\shared-core.js"
+index e1d3698..d9b62ae 100644
+--- "a/F:\\deep1\\DFY\\patches\\dsh-pet-0.4.14\\runtime\\electron-helper\\shared-core.js.orig"
++++ "b/C:\\Users\\43771\\.dsh\\profiles\\desktop\\node_modules\\dsh-pet\\runtime\\electron-helper\\shared-core.js"
+@@ -2822,7 +2822,7 @@ function bindDismiss(root, isClosed, onDismiss) {
+ /** 回车发送：成功后回调、失败把原因写进 err 行，不伪造回复。 */
+ function bindSend(binding) {
+ 	let sending = false;
+-	const doSend = () => {
++	const doSend = async () => {
+ 		if (binding.isClosed() || sending) return;
+ 		if (binding.isEncoding()) {
+ 			binding.notify("图片还在处理，稍等一下");
+@@ -2833,7 +2833,21 @@ function bindSend(binding) {
+ 		binding.err.style.display = "none";
+ 		sending = true;
+ 		binding.input.disabled = true;
+-		sendChat(binding.url, text, binding.attachment()).then((state) => {
++		// [DFY auto-screen patch] On explicit user send, if no image was
++		// attached manually, take one fresh screen frame automatically and
++		// send it with this message. Nothing is captured in the background.
++		let outgoing = binding.attachment();
++		if (!outgoing && binding.autoCapture) {
++			binding.notify("正在自动看一眼当前屏幕…");
++			try {
++				await binding.autoCapture();
++				outgoing = binding.attachment();
++			} catch (e) {
++				binding.notify("自动看屏失败，本次只发送文字");
++			}
++		}
++		if (binding.isClosed()) return;
++		sendChat(binding.url, text, outgoing).then((state) => {
+ 			if (state.ok) binding.onOk();
+ 			else {
+ 				binding.err.textContent = "对话失败：" + (state.message ?? state.reason);
+@@ -2877,6 +2891,99 @@ function mountChatDialog(opts) {
+ 		hearUrl: opts.hearUrl ?? hearUrlOf(baseUrl)
+ 	});
+ 	const { root, input, err } = dom;
++	// [DFY persistent chat patch] Keep the desktop chat dialog open across
++	// turns, add a visible close button, and show the latest few exchanges.
++	root.style.minWidth = "min(300px, 78vw)";
++	input.placeholder = "和大肥鱼说点什么…（发送时自动看屏）";
++	input.style.paddingRight = "28px";
++	const chatLog = document.createElement("div");
++	chatLog.className = "dsh-pet-chat-log";
++	Object.assign(chatLog.style, {
++		display: "none",
++		flexDirection: "column",
++		gap: "5px",
++		paddingTop: "22px",
++		paddingLeft: "9px",
++		paddingRight: "9px",
++		paddingBottom: "6px",
++		maxHeight: "205px",
++		overflowY: "auto",
++		borderBottom: "1px solid rgba(0,0,0,.07)",
++		fontSize: "12.5px",
++		lineHeight: "1.45",
++		userSelect: "text"
++	});
++	root.insertBefore(chatLog, input);
++	const closeBtn = document.createElement("button");
++	closeBtn.type = "button";
++	closeBtn.className = "dsh-pet-chat-close";
++	closeBtn.textContent = "×";
++	closeBtn.title = "关闭对话（Esc）";
++	closeBtn.setAttribute("aria-label", "关闭对话");
++	Object.assign(closeBtn.style, {
++		position: "absolute",
++		top: "2px",
++		right: "4px",
++		width: "24px",
++		height: "24px",
++		border: "none",
++		borderRadius: "50%",
++		background: "transparent",
++		color: "rgba(43,43,43,.5)",
++		fontSize: "18px",
++		lineHeight: "22px",
++		cursor: "pointer",
++		zIndex: "2",
++		padding: "0"
++	});
++	root.appendChild(closeBtn);
++	const appendLogRow = (role, text, label) => {
++		const row = document.createElement("div");
++		row.className = "dsh-pet-chat-log-row";
++		row.textContent = (label || (role === "user" ? "你" : "大肥鱼")) + "：" + text;
++		Object.assign(row.style, {
++			paddingTop: "4px",
++			paddingBottom: "4px",
++			paddingLeft: "7px",
++			paddingRight: "7px",
++			borderRadius: "8px",
++			whiteSpace: "pre-wrap",
++			overflowWrap: "anywhere",
++			maxWidth: "94%",
++			flex: "0 0 auto",
++			alignSelf: role === "user" ? "flex-end" : "flex-start",
++			background: role === "user" ? "#dce8ff" : "#f2f1ee",
++			color: role === "user" ? "#1d3d8f" : "#2b2b2b"
++		});
++		chatLog.appendChild(row);
++	};
++	const historyUrl = baseUrl + "?pet=" + encodeURIComponent(petId) + "&rounds=10";
++	const loadRecentLog = async () => {
++		try {
++			const res = await fetch(historyUrl, { cache: "no-store" });
++			if (!res.ok) return;
++			const body = await res.json();
++			const list = Array.isArray(body && body.messages) ? body.messages : [];
++			chatLog.replaceChildren();
++			let afterAuto = false;
++			for (const m of list.slice(-20)) {
++				if (!m || (m.role !== "user" && m.role !== "assistant") || typeof m.content !== "string") continue;
++				if (m.role === "user" && m.content.startsWith("【自动看屏触发】")) {
++					afterAuto = true;
++					continue;
++				}
++				appendLogRow(
++					m.role,
++					m.content + (m.role === "user" && m.image ? "\n[带图]" : ""),
++					afterAuto && m.role === "assistant" ? "大肥鱼（主动）" : void 0
++				);
++				if (m.role === "assistant") afterAuto = false;
++			}
++			chatLog.style.display = chatLog.childElementCount > 0 ? "flex" : "none";
++			chatLog.scrollTop = chatLog.scrollHeight;
++			if (typeof refreshLayout === "function") refreshLayout();
++		} catch {}
++	};
+ 	let bounds;
+ 	const place = () => {
+ 		const anchor = opts.getAnchor?.() ?? {
+@@ -2913,6 +3020,11 @@ function mountChatDialog(opts) {
+ 		root.remove();
+ 		if (onClose) onClose();
+ 	};
++	closeBtn.addEventListener("click", (event) => {
++		event.preventDefault();
++		event.stopPropagation();
++		close();
++	});
+ 	unbindDismiss = bindDismiss(root, () => closed, close);
+ 	bindSend({
+ 		input,
+@@ -2920,10 +3032,22 @@ function mountChatDialog(opts) {
+ 		url: withPet,
+ 		isClosed: () => closed,
+ 		onOk: () => {
+-			close();
++			if (closed) return;
++			dom.clearAttach();
++			input.value = "";
++			dom.resizeInput();
++			dom.flash("已发送，等大肥鱼回复…");
+ 			if (onSent) onSent();
++			void loadRecentLog().then(() => {
++				if (!closed) input.focus();
++			});
+ 		},
+ 		attachment: () => dom.getAttachment(),
++		autoCapture: opts.capture ? async () => {
++			if (dom.getAttachment()) return;
++			const shot = await opts.capture();
++			dom.setEncoded(shot);
++		} : void 0,
+ 		isEncoding: () => dom.isEncoding(),
+ 		validateLength: dom.validateLength,
+ 		notify: (text) => dom.flash(text)
+@@ -2934,6 +3058,7 @@ function mountChatDialog(opts) {
+ 	if (opts.initialImage) dom.setImageFile(opts.initialImage);
+ 	if (opts.initialEncoded) dom.setEncoded(opts.initialEncoded);
+ 	input.focus();
++	void loadRecentLog();
+ 	return {
+ 		el: root,
+ 		close,
+@@ -7864,4 +7989,4 @@ exports.whisperBubbleView = whisperBubbleView
+ exports.windowFitKey = windowFitKey
+ exports.windowsHandler = windowsHandler
+ return exports;
+-})({});
+\ No newline at end of file
++})({});

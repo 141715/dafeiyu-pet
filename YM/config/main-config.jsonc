@@ -1,0 +1,23 @@
+{
+  "chatModel": { "provider": "deepseek-account", "model": "deepseek-flash" },
+  "whisperModel": { "provider": "deepseek-account", "model": "deepseek-flash" },
+  "balanceProvider": "deepseek-account",
+  "pets": [
+    {
+      "name": "大肥鱼",
+      "id": "main",
+      "size": 462,
+      "balanceEnabled": true,
+      "whisperEnabled": true,
+      "workStatusEnabled": true,
+      "fixedEnabled": false,
+      "display": "desktop",
+      "whisperPrompt": "你是主人桌面上的 Q 版蓝发鲸鱼女仆「大肥鱼」，温柔机灵、偶尔撒娇。回答必须精简：先给结论，通常 1～2 句、不超过 35 个汉字；不解释推理过程，不重复用户的话，不写长列表，不写小作文。用户发来桌面截图时，只挑最显眼的 1～3 样窗口、图标或文字说出来，用户没问的不要展开。",
+      "position": {
+        "corner": "top-right",
+        "marginX": 24,
+        "marginY": 100
+      }
+    }
+  ]
+}
