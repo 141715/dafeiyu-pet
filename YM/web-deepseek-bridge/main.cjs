@@ -26,6 +26,8 @@ app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion,In
 let win = null;
 let tray = null;
 let isQuitting = false;
+let parked = false;
+let savedBounds = null;
 let loggedIn = false;
 let busy = false;
 let activeJob = null;
@@ -34,6 +36,11 @@ let requestSeq = 0;
 const pendingCompletionWaiters = new Set();
 const net = { started: 0, completed: 0, failed: 0, lastStartedAt: 0, lastCompletedAt: 0, lastStatus: null, lastError: null };
 const uploadNet = { started: 0, completed: 0, failed: 0, lastStartedAt: 0, lastCompletedAt: 0, lastStatus: null, lastError: null };
+let cdpNetworkBound = false;
+let cdpNetworkEnabled = false;
+let cdpCompletionRequestId = null;
+let cdpCompletionBody = "";
+let cdpCompletionFinishedAt = 0;
 const status = {
   version: 1,
   pid: process.pid,
@@ -128,10 +135,10 @@ async function refreshLogin() {
     if (nowLoggedIn) {
       // The login window was deliberately visible; tuck it away after login.
       setTimeout(() => {
-        if (loggedIn && !busy && win && !win.isDestroyed() && win.isVisible()) win.hide();
+        if (loggedIn && !busy && win && !win.isDestroyed() && win.isVisible()) parkBridgeWindow("login complete");
       }, 3000);
-    } else if (win && !win.isDestroyed() && !win.isVisible()) {
-      win.show();
+    } else if (win && !win.isDestroyed()) {
+      restoreBridgeWindow();
     }
   }
   return nowLoggedIn;
@@ -173,10 +180,47 @@ function setupNetworkMonitor(ses) {
   });
 }
 
+function parkBridgeWindow(reason) {
+  if (!win || win.isDestroyed()) return;
+  if (!parked) {
+    const b = win.getNormalBounds();
+    if (b.width > 0 && b.height > 0) savedBounds = { x: b.x, y: b.y, width: b.width, height: b.height };
+  }
+  if (win.isMinimized()) win.restore();
+  if (savedBounds) win.setBounds(savedBounds);
+  win.setSkipTaskbar(true);
+  // Keep WS_VISIBLE and on-screen so Chromium continues rendering, but make
+  // it fully transparent and click-through. Off-screen or minimized windows
+  // are treated as hidden by Chromium and finish with an empty DOM reply.
+  win.setIgnoreMouseEvents(true);
+  win.setFocusable(false);
+  win.showInactive();
+  win.setOpacity(0);
+  win.blur();
+  parked = true;
+  log(`bridge window parked transparent (${reason})`);
+}
+
+function restoreBridgeWindow() {
+  if (!win || win.isDestroyed()) return;
+  if (parked) {
+    win.setSkipTaskbar(false);
+    win.setIgnoreMouseEvents(false);
+    win.setFocusable(true);
+    win.setOpacity(1);
+    if (savedBounds) win.setBounds(savedBounds);
+    parked = false;
+  }
+  win.show();
+  win.focus();
+}
+
 function wireWindow(win) {
   win.webContents.setUserAgent(
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0"
   );
+  // Keep timers and the renderer alive when the bridge is hidden or covered.
+  win.webContents.setBackgroundThrottling(false);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://chat.deepseek.com/")) return { action: "allow" };
     return { action: "deny" };
@@ -184,9 +228,31 @@ function wireWindow(win) {
   win.on("close", (event) => {
     if (!isQuitting) {
       event.preventDefault();
-      win.hide();
+      parkBridgeWindow("close button");
     }
   });
+  // A minimized Chromium window can finish the DeepSeek request without
+  // painting the answer into the DOM. A merely hidden/off-screen window has
+  // the same problem once it was visible before. Keep it on-screen, visible
+  // to Chromium, but fully transparent and click-through.
+  win.on("minimize", (event) => {
+    if (isQuitting) return;
+    if (event && typeof event.preventDefault === "function") event.preventDefault();
+    log("bridge window minimize intercepted; parking transparent");
+    parkBridgeWindow("minimize");
+    setTimeout(() => {
+      if (!win.isDestroyed() && !isQuitting && win.isMinimized()) parkBridgeWindow("minimize retry");
+    }, 80);
+  });
+}
+
+async function normalizeWindowState() {
+  // Defensive recovery for a minimize done by Windows itself.
+  if (win && !win.isDestroyed() && win.isMinimized()) {
+    log("bridge window was minimized; parking transparent");
+    parkBridgeWindow("recover minimized");
+    await sleep(100);
+  }
 }
 
 async function createWindow() {
@@ -206,6 +272,12 @@ async function createWindow() {
   await win.loadURL(WEB_URL);
   await waitForInput(20000);
   await refreshLogin();
+  try {
+    await ensureCdpNetwork();
+    log("cdp network enabled");
+  } catch (e) {
+    log("cdp network enable failed", String(e && e.message || e));
+  }
   if (!loggedIn) {
     win.show();
   }
@@ -221,10 +293,7 @@ function createTray() {
         {
           label: "显示 DeepSeek 网页窗口",
           click: () => {
-            if (win && !win.isDestroyed()) {
-              win.show();
-              win.focus();
-            }
+            restoreBridgeWindow();
           },
         },
         { type: "separator" },
@@ -238,10 +307,7 @@ function createTray() {
       ])
     );
     tray.on("click", () => {
-      if (win && !win.isDestroyed()) {
-        win.show();
-        win.focus();
-      }
+      restoreBridgeWindow();
     });
   } catch (e) {
     log("tray error", String(e && e.message || e));
@@ -270,6 +336,9 @@ const PROBE_FN = () => {
   const markdown = all(".ds-markdown");
   return {
     href: location.href,
+    visibility: document.visibilityState,
+    hidden: document.hidden,
+    hasFocus: document.hasFocus(),
     ready: all("textarea").length > 0,
     textareas: all("textarea").map(brief),
     buttons: all('button, [role="button"]').map(brief).slice(0, 80),
@@ -337,6 +406,7 @@ async function waitForInputIdle(timeoutMs = 20000) {
 }
 
 async function makeFreshChat() {
+  await normalizeWindowState();
   // "/" is DeepSeek web's new-chat route; it does not touch any of the
   // user's existing conversations.
   try {
@@ -376,6 +446,47 @@ async function cdpSend(method, params = {}) {
   const dbg = win.webContents.debugger;
   if (!dbg.isAttached()) dbg.attach("1.3");
   return await dbg.sendCommand(method, params);
+}
+
+function onCdpMessage(_event, method, params) {
+  if (method === "Network.requestWillBeSent") {
+    const request = params.request || {};
+    if (request.method === "POST" && String(request.url || "").startsWith(COMPLETION_URL)) {
+      cdpCompletionRequestId = params.requestId;
+      cdpCompletionBody = "";
+      cdpCompletionFinishedAt = 0;
+    }
+  } else if (method === "Network.loadingFinished") {
+    if (params.requestId && params.requestId === cdpCompletionRequestId) {
+      const requestId = params.requestId;
+      const dbg = win.webContents.debugger;
+      dbg.sendCommand("Network.getResponseBody", { requestId }).then((result) => {
+        if (requestId !== cdpCompletionRequestId) return;
+        cdpCompletionBody = result.base64Encoded ? Buffer.from(result.body, "base64").toString("utf8") : result.body;
+        cdpCompletionFinishedAt = Date.now();
+        log(`cdp completion body captured, chars=${cdpCompletionBody.length}`);
+      }).catch((e) => {
+        log("cdp getResponseBody error", String(e && e.message || e));
+      });
+    }
+  } else if (method === "Network.loadingFailed") {
+    if (params.requestId && params.requestId === cdpCompletionRequestId) {
+      log("cdp completion loading failed", String(params.errorText || "unknown"));
+    }
+  }
+}
+
+async function ensureCdpNetwork() {
+  const dbg = win.webContents.debugger;
+  if (!dbg.isAttached()) dbg.attach("1.3");
+  if (!cdpNetworkBound) {
+    dbg.on("message", onCdpMessage);
+    cdpNetworkBound = true;
+  }
+  if (!cdpNetworkEnabled) {
+    await dbg.sendCommand("Network.enable");
+    cdpNetworkEnabled = true;
+  }
 }
 
 async function uploadImagesToWeb(images) {
@@ -458,6 +569,9 @@ async function sendPromptOnWeb(text, images = []) {
     throw new Error("cannot send prompt: " + clicked.error);
   }
   const sentAt = Date.now();
+  cdpCompletionBody = "";
+  cdpCompletionRequestId = null;
+  cdpCompletionFinishedAt = 0;
   // Wait briefly for the page to navigate to the new conversation and for
   // the completion network request to be observed.
   let started = false;
@@ -474,6 +588,8 @@ async function sendPromptOnWeb(text, images = []) {
     throw new Error("DeepSeek web did not start the completion request");
   }
   const waited = await waitForNetCompletion(startedBefore, completedBefore, failedBefore, 60000);
+  const cdpUntil = Date.now() + 3000;
+  while (Date.now() < cdpUntil && !cdpCompletionBody) await sleep(100);
   await sleep(1000);
   const afterProbe = await probeDom();
   const result = {
@@ -482,6 +598,8 @@ async function sendPromptOnWeb(text, images = []) {
     error: waited.error || (net.lastStatus !== 200 ? `DeepSeek web HTTP ${net.lastStatus}` : undefined),
     netStatus: net.lastStatus,
     elapsedMs: Date.now() - sentAt,
+    cdpBodyChars: cdpCompletionBody.length,
+    cdpText: cdpCompletionBody ? parseDeepSeekSse(cdpCompletionBody) : "",
     href: afterProbe.href,
     before: beforeProbe,
     filled: filledProbe,
@@ -648,6 +766,92 @@ function pickAssistantText(probe) {
   return md[md.length - 1].text.trim();
 }
 
+function parseDeepSeekSse(body) {
+  const lines = String(body || "").split(/\r?\n/);
+  let eventName = "";
+  let answer = "";
+  let appendActive = false;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (line.startsWith("event:")) {
+      eventName = line.slice(6).trim();
+      continue;
+    }
+    if (!line.startsWith("data:")) continue;
+    if (eventName !== "update_session") continue;
+    let data;
+    try {
+      data = JSON.parse(line.slice(5).trim());
+    } catch {
+      continue;
+    }
+    if (!data) continue;
+    const fragments = data && data.v && data.v.response && Array.isArray(data.v.response.fragments)
+      ? data.v.response.fragments : null;
+    if (fragments) {
+      const content = fragments
+        .filter((f) => f && f.type === "RESPONSE" && typeof f.content === "string")
+        .map((f) => f.content)
+        .join("");
+      if (content.length >= answer.length) answer = content;
+      appendActive = false;
+      continue;
+    }
+    if (typeof data.p === "string" && data.p.startsWith("response/fragments/") && data.p.endsWith("/content")) {
+      if (data.o === "APPEND" && typeof data.v === "string") {
+        answer += data.v;
+        appendActive = true;
+      } else if (data.o === "SET" && typeof data.v === "string") {
+        answer = data.v;
+        appendActive = false;
+      } else {
+        appendActive = false;
+      }
+    } else if (typeof data.p === "string") {
+      appendActive = false;
+    } else if (appendActive && typeof data.v === "string") {
+      answer += data.v;
+    }
+  }
+  return answer.trim();
+}
+
+function acquireWebSlot(maxWaitMs = 15000) {
+  if (!busy) {
+    busy = true;
+    return Promise.resolve(true);
+  }
+  if (queue.length >= 4) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const waiter = { resolve, timer: null };
+    waiter.timer = setTimeout(() => {
+      const index = queue.indexOf(waiter);
+      if (index >= 0) {
+        queue.splice(index, 1);
+        resolve(false);
+        saveStatus();
+      }
+    }, maxWaitMs);
+    waiter.grant = () => {
+      clearTimeout(waiter.timer);
+      resolve(true);
+    };
+    queue.push(waiter);
+    saveStatus();
+  });
+}
+
+function releaseWebSlot() {
+  const next = queue.shift();
+  if (next) {
+    next.grant();
+    saveStatus();
+  } else {
+    busy = false;
+    saveStatus({ busy: false });
+  }
+}
+
 async function handleChatCompletion(req, res, body) {
   const id = ++requestSeq;
   const started = Date.now();
@@ -665,11 +869,15 @@ async function handleChatCompletion(req, res, body) {
     saveStatus({ lastError: "web_image_invalid" });
     return;
   }
-  if (busy || queue.length > 0) {
-    sendJson(res, 429, openAiError("web_bridge_busy", "DeepSeek 网页桥接还在回复上一条消息，请稍后再试。"));
+  const admitted = await acquireWebSlot(15000);
+  if (!admitted) {
+    sendJson(res, 429, openAiError("web_bridge_busy", "DeepSeek 网页桥接排队超时，请稍后再试。"));
     return;
   }
-  busy = true;
+  if (res.destroyed || res.writableEnded) {
+    releaseWebSlot();
+    return;
+  }
   activeJob = { id, started };
   saveStatus({ lastRequestAt: new Date().toISOString(), busy: true, lastError: null });
   let result;
@@ -678,14 +886,16 @@ async function handleChatCompletion(req, res, body) {
     const prompt = buildWebPrompt(body.messages || []);
     log(`request #${id} started, promptChars=${prompt.length}, messages=${(body.messages || []).length}, images=${images.length}`);
     result = await sendPromptOnWeb(prompt, images);
-    const text = pickAssistantText(result.after);
     if (!result.ok) throw new Error(result.error || (result.timeout ? "DeepSeek 网页端超时" : "DeepSeek 网页端没有返回结果"));
+    const domText = pickAssistantText(result.after);
+    const text = (result.cdpText && result.cdpText.length >= domText.length) ? result.cdpText : domText;
+    const textSource = text === result.cdpText && result.cdpText ? "sse" : "dom";
     if (!text) {
       debugFile(`empty-answer-${id}.json`, result);
       throw new Error("DeepSeek 网页端回复为空");
     }
     const elapsed = Date.now() - started;
-    log(`request #${id} succeeded, chars=${text.length}, ${elapsed}ms`);
+    log(`request #${id} succeeded, chars=${text.length}, ${elapsed}ms, source=${textSource}, domChars=${domText.length}`);
     saveStatus({ lastSuccessAt: new Date().toISOString(), lastRequestSeconds: +(elapsed / 1000).toFixed(2), lastError: null });
     cleanupHref = result.href;
     if (res.writableEnded) return;
@@ -714,9 +924,8 @@ async function handleChatCompletion(req, res, body) {
         log("cleanup error", String(e && e.message || e));
       }
     }
-    busy = false;
     activeJob = null;
-    saveStatus({ busy: false });
+    releaseWebSlot();
   }
 }
 
@@ -854,7 +1063,7 @@ async function route(req, res) {
     return;
   }
   if (req.method === "POST" && url.pathname === "/admin/show") {
-    if (win && !win.isDestroyed()) win.show();
+    restoreBridgeWindow();
     sendJson(res, 200, { ok: true });
     return;
   }
@@ -891,8 +1100,7 @@ if (!app.requestSingleInstanceLock()) {
     // Starting the bridge again while it is already healthy should be silent.
     // Only bring up the web window if the saved web login is actually missing.
     if (!loggedIn && win && !win.isDestroyed()) {
-      win.show();
-      win.focus();
+      restoreBridgeWindow();
     }
   });
   app.whenReady().then(async () => {

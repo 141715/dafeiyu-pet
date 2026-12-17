@@ -5,11 +5,11 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 base = fso.GetParentFolderName(WScript.ScriptFullName)
 wscriptPath = sh.ExpandEnvironmentStrings("%SystemRoot%") & "\System32\wscript.exe"
 startup = sh.SpecialFolders("Startup")
-Set shortcut = sh.CreateShortcut(startup & "\大肥鱼DeepSeek网页桥.lnk")
+Set shortcut = sh.CreateShortcut(startup & "\Dafeiyu-DeepSeek-Web-Bridge.lnk")
 shortcut.TargetPath = wscriptPath
 shortcut.Arguments = Chr(34) & base & "\start-bridge.vbs" & Chr(34)
 shortcut.WorkingDirectory = base
 shortcut.WindowStyle = 7
-shortcut.Description = "大肥鱼 DeepSeek 网页端桥接"
+shortcut.Description = "Dafeiyu DeepSeek web bridge"
 shortcut.Save
-WScript.Echo "已创建启动项：" & startup & "\大肥鱼DeepSeek网页桥.lnk"
+WScript.Echo "Created startup shortcut: " & startup & "\Dafeiyu-DeepSeek-Web-Bridge.lnk"

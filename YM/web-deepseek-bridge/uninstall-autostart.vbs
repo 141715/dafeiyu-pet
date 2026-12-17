@@ -3,10 +3,10 @@ Dim sh, fso, startup, linkPath
 Set sh = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 startup = sh.SpecialFolders("Startup")
-linkPath = startup & "\大肥鱼DeepSeek网页桥.lnk"
+linkPath = startup & "\Dafeiyu-DeepSeek-Web-Bridge.lnk"
 If fso.FileExists(linkPath) Then
   fso.DeleteFile linkPath, True
-  WScript.Echo "已移除启动项：" & linkPath
+  WScript.Echo "Removed startup shortcut: " & linkPath
 Else
-  WScript.Echo "启动项不存在：" & linkPath
+  WScript.Echo "Startup shortcut not found: " & linkPath
 End If

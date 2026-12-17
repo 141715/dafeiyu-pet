@@ -11,7 +11,7 @@ If electron = "%DSH_PET_ELECTRON_PATH%" Or Not fso.FileExists(electron) Then
   electron = home & "\electron\electron.exe"
 End If
 If Not fso.FileExists(electron) Then
-  MsgBox "找不到 electron.exe。请先启动 DSH / dsh-pet 下载桌面运行时，或把环境变量 DSH_PET_ELECTRON_PATH 设为 electron.exe 的完整路径。", 48, "大肥鱼网页桥接"
+  MsgBox "electron.exe was not found. Start DSH / dsh-pet once so it downloads the desktop runtime, or set DSH_PET_ELECTRON_PATH to electron.exe.", 48, "Dafeiyu web bridge"
   WScript.Quit 1
 End If
 

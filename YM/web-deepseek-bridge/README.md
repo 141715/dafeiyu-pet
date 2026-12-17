@@ -12,7 +12,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `main.cjs` | Electron 主进程。运行本地 HTTP 服务、隐藏的 DeepSeek 网页窗口和托盘图标；处理文字和图片上传。 |
+| `main.cjs` | Electron 主进程。运行本地 HTTP 服务、透明后台的 DeepSeek 网页窗口和托盘图标；处理文字、图片上传、请求排队。 |
 | `package.json` | 让 Electron 以应用方式加载 `main.cjs`。 |
 | `start-bridge.vbs` | 启动 `main.cjs`。自动寻找 `%DSH_PET_ELECTRON_PATH%`、`%DSH_HOME%\electron\electron.exe` 或 `%USERPROFILE%\.dsh\electron\electron.exe`。 |
 | `install-autostart.vbs` | 在当前用户的启动文件夹创建「大肥鱼DeepSeek网页桥」快捷方式。 |
@@ -31,7 +31,7 @@
 1. 确认已安装 DSH、dsh-pet 0.4.14 并能找到 `.dsh\electron\electron.exe`。
 2. 双击 `start-bridge.vbs`。第一次没有登录态时，会打开一个独立的 DeepSeek 登录窗口。
 3. 在这个窗口里自行用微信扫码或手机号验证码登录；程序不会读取、保存或输出密码、验证码。
-4. 登录成功后窗口会自动隐藏，托盘出现「大肥鱼 · DeepSeek 网页桥接」图标。
+4. 登录成功后窗口会自动转入透明后台并从任务栏隐藏，托盘出现「大肥鱼 · DeepSeek 网页桥接」图标。点最小化/关闭也会这样转入后台（不是退出）；单击或右键托盘图标可恢复窗口。
 5. 状态检查（PowerShell）：
 
    ```powershell
@@ -62,12 +62,13 @@
 
 1. 每个请求新建一个网页对话；有截图时通过 Chromium 调试协议把图片放进网页的文件上传控件，等待网页自己的上传完成。
 2. 把 system、最近最多 `chatMemoryRounds` 轮历史（桌宠 1.2.1 为 100 轮）和当前文字拼成给网页模型的用户消息，填入输入框并发送。
-3. 网页端自己处理 PoW、上传、流式回答；桥接从 `.ds-markdown` 读最后一条正文，转成 OpenAI 兼容的流式/非流式响应。
+3. 网页端自己处理 PoW、上传、流式回答；桥接优先从 `.ds-markdown` 读最后一条正文，同时用 Chromium 调试协议监听 `/api/v0/chat/completion` 的 SSE 网络响应，解析 `update_session` 事件里的 `RESPONSE` 内容。窗口不可见、DOM 为空时用 SSE 正文兜底，转成 OpenAI 兼容的流式/非流式响应。
 4. 回复后调用网页自己的删除接口删掉这个桥接会话，避免把网页历史堆满。每次使用同一个网页账号，聊天内容仍会瞬间发送到 `chat.deepseek.com`；删除不保证服务端立即物理清除，详细隐私以 DeepSeek 网页端政策为准。
 
 ## 已知限制
 
-- 同一时间只处理一条模型请求；同时到来的请求会收到 HTTP 429。
+- 同一时间只处理一条模型请求；同时到来的请求会排队（最多 4 个、最多等 15 秒），队列满或等太久才返回 HTTP 429。
+- 最小化/关闭窗口不会退出；它只会把窗口变成屏幕上的透明后台（从任务栏隐藏），托盘图标还在。要真正退出请用托盘的「退出网页桥接」。
 - 图片最多 4 张/次、单张不超过 24 MB。实际限制以网页上传控件和网页账号规则为准。
 - DeepSeek 网页端改版可能导致 DOM 选择器、上传控件或接口路径失效，需要修 `main.cjs`。
 - 网页端“智能搜索”的状态沿用网页账号自己的设置；桥接不会额外强制搜索。
@@ -81,6 +82,8 @@
 | `DeepSeek 网页端尚未登录` | 托盘打开窗口，重新扫码/验证码登录。 |
 | `No API key for provider: deepseek-web` | `cordis.patch.yml` 少了 `headers.Authorization` 或模型 provider 没重载。 |
 | `no adapter registered for provider "deepseek-web"` | `llm-pi-ai` 配置未加载或格式不对；修改后重启 DSH/重载该插件。 |
+| 最小化/后台后原来回复为空 | 1.2.1 已修复：桥接现在从 SSE 网络响应取正文；窗口最小化会转透明后台。 |
+| 启动时 Windows Script Host 报 `800A0408` | 旧 VBS 用了 UTF-8 中文提示；1.2.1 的 `start-bridge.vbs`/自启脚本改纯 ASCII。重新取本包或把提示改成英文/ANSI 编码。 |
 | 图片无回答/上传失败 | 看 `bridge.log`；确认模型声明了 `image`，并且网页上传控件没被改版破坏。 |
 | 桥接进程重复启动 | 正常：`requestSingleInstanceLock` 会让重复进程静默退出。 |
 
