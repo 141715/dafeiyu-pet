@@ -4,3 +4,8 @@ Desktop.ini
 *.tmp
 *.log
 node_modules/
+# 网页桥接运行后生成的登录态/缓存/诊断文件绝不能提交
+YM/web-deepseek-bridge/profile/
+YM/web-deepseek-bridge/tmp/
+YM/web-deepseek-bridge/debug/
+YM/web-deepseek-bridge/bridge-status.json

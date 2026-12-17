@@ -8888,7 +8888,10 @@ function modelCandidates(ctx, preferred) {
 		out.push(m);
 	};
 	push(preferred);
-	push(currentModel(ctx));
+	// 明确配置了 chatModel/whisperModel 时只使用指定通道。以前这里还会
+	// 无条件回落到 DSH 当前默认模型；如果网页桥接失败，会悄悄改走计费账号。
+	// 未配置时才沿用 DSH 的当前模型。
+	if (!preferred) push(currentModel(ctx));
 	return out;
 }
 function modelLabel(m) {

@@ -3,105 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>大肥鱼 AI 陪伴桌宠 · 可移植源码副本</title>
+  <title>A large blue fat fish1.2.1 · 大肥鱼 AI 陪伴桌宠</title>
   <style>
-    :root { --ink:#1d2d44; --muted:#5f6f82; --line:#dbe4ee; --card:#ffffff; --bg:#eef4fb; --blue:#3b82c4; --warm:#e6a817; --green:#2f9e6f; }
+    :root { --ink:#1d2d44; --muted:#5f6f82; --line:#dbe4ee; --card:#fff; --blue:#3b82c4; --warm:#a56900; }
     * { box-sizing: border-box; }
-    body { margin:0; color:var(--ink); background:linear-gradient(160deg,#eaf3fb,#f7fbff 55%,#fff9ec); font-family:"Microsoft YaHei UI","Segoe UI",sans-serif; line-height:1.7; }
-    main { max-width:1080px; margin:0 auto; padding:36px 22px 60px; }
-    header.hero { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:26px 30px; box-shadow:0 14px 40px rgba(41,78,120,.10); }
-    .kicker { color:var(--blue); font-weight:700; letter-spacing:.05em; font-size:.86rem; }
-    h1 { margin:.2em 0 .2em; font-size:2.1rem; }
-    h2 { margin:1.6em 0 .4em; font-size:1.38rem; }
-    h3 { margin:1.1em 0 .2em; font-size:1.04rem; }
-    p { margin:.45em 0; }
-    .muted { color:var(--muted); }
-    .hero img { display:block; width:min(100%,620px); margin:1.1em auto .2em; border-radius:14px; border:1px solid var(--line); background:#f7fbff; }
-    .badges { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 2px; }
-    .badge { display:inline-block; padding:4px 10px; border-radius:999px; background:#e8f2ff; color:#1e5c9a; font-size:.86rem; font-weight:600; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; margin-top:16px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; box-shadow:0 8px 26px rgba(41,78,120,.06); }
-    .card.full { grid-column:1 / -1; }
-    .notice { margin-top:10px; padding:10px 13px; border-radius:10px; background:#fff8e3; border:1px solid #f1dfac; }
+    body { margin:0; color:var(--ink); background:linear-gradient(160deg,#eaf3fb,#f7fbff 55%,#fff9ec); font-family:"Microsoft YaHei UI","Segoe UI",sans-serif; line-height:1.75; }
+    main { max-width:1080px; margin:0 auto; padding:34px 22px 60px; }
+    header.hero, section.card { background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:0 10px 32px rgba(41,78,120,.07); }
+    header.hero { padding:26px 30px; }
+    section.card { padding:18px 22px; margin-top:18px; }
+    .kicker { color:var(--blue); font-weight:700; letter-spacing:.03em; }
+    h1 { margin:.2em 0; font-size:2.1rem; }
+    h2 { margin:.2em 0 .4em; font-size:1.3rem; }
+    .hero img { display:block; width:min(100%,620px); margin:1em auto .2em; border-radius:14px; border:1px solid var(--line); }
+    .badges { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .badge { padding:4px 10px; border-radius:999px; background:#e8f2ff; color:#1e5c9a; font-size:.86rem; font-weight:600; }
+    .notice { margin:10px 0; padding:10px 13px; border-radius:10px; background:#fff8e3; border:1px solid #f1dfac; }
     code { background:#edf2f8; padding:1px 5px; border-radius:5px; font-size:.93em; }
     pre { background:#0f2238; color:#e7f1ff; padding:14px 16px; border-radius:12px; overflow:auto; line-height:1.55; font-size:.9rem; }
     table { width:100%; border-collapse:collapse; margin:10px 0; font-size:.94rem; }
     th, td { text-align:left; border-bottom:1px solid var(--line); padding:8px 6px; vertical-align:top; }
     th { color:var(--muted); font-weight:600; white-space:nowrap; }
-    ol, ul { padding-left:1.35em; margin:.4em 0; }
     a { color:#1f6fb2; }
-    .avatar { width:74px; height:74px; object-fit:contain; border-radius:16px; background:#f3f8ff; border:1px solid var(--line); }
     footer { color:var(--muted); font-size:.86rem; text-align:center; margin-top:28px; }
-    @media(max-width:640px){ main{padding:20px 12px 40px;} header.hero{padding:20px;} h1{font-size:1.65rem;} }
+    @media(max-width:640px){ main{padding:18px 12px 40px;} header.hero{padding:20px;} h1{font-size:1.65rem;} }
   </style>
 </head>
 <body>
 <main>
   <header class="hero">
-    <div class="kicker">可移植源码副本 · 与正在运行的桌宠本体分开</div>
-    <h1>大肥鱼 AI 陪伴桌宠</h1>
-    <p>这是从当前运行中的桌宠整理出来的<strong>独立副本</strong>：源码在 <code>YM</code>，用到的图片单独放在同级的 <code>inm</code>。不会改动正在运行的本体，也没有写死本机盘符路径。</p>
+    <div class="kicker">可移植源码副本 · Windows</div>
+    <h1>A large blue fat fish1.2.1</h1>
+    <p>大肥鱼 AI 陪伴桌宠的 <strong>1.2.1</strong> 版源码包：核心是把桌宠模型切到 <strong>DeepSeek 网页端本地桥接</strong>，不再扣 DSH 账号 API token。</p>
     <div class="badges">
-      <span class="badge">源码：YM/dsh-pet</span>
-      <span class="badge">图片：../inm</span>
-      <span class="badge">相对路径引用</span>
       <span class="badge">dsh-pet 0.4.14</span>
+      <span class="badge">deepseek-web / deepseek-web-chat</span>
+      <span class="badge">连续记忆 100 轮</span>
+      <span class="badge">图片素材在 ../inm</span>
     </div>
     <img src="../inm/docs/official-tri-view.png" alt="大肥鱼官方三视图">
   </header>
 
-  <div class="grid">
-    <section class="card">
-      <img class="avatar" src="../inm/docs/official-logo.png" alt="大肥鱼 Logo">
-      <h2>这份副本包含什么</h2>
-      <ul>
-        <li><code>YM/dsh-pet</code>：已打补丁的 dsh-pet 0.4.14 完整插件包（<code>src</code> 源码、<code>lib</code> 构建产物、<code>runtime/electron-helper</code> 桌面运行时代码、动画与表情资源、上游声明）。</li>
-        <li><code>YM/patches</code>：我们全部自定义修改的 diff、已打补丁文件和测试脚本。</li>
-        <li><code>YM/config/main-config.jsonc</code>：大肥鱼的配置示例。</li>
-        <li><code>inm/assets</code> 与 <code>inm/docs</code>：按你的要求单独复制的图片素材。</li>
-      </ul>
-      <p class="muted">运行用的 <code>dsh-pet/assets</code> 里仍保留包内素材，这是插件自身加载所必需的；<code>inm</code> 是另外一份图片库，两者互不影响。</p>
-    </section>
+  <section class="card">
+    <h2>1.2.1 优化清单</h2>
+    <table>
+      <tr><th>项目</th><th>1.2.1</th></tr>
+      <tr><td>对话 / 识图 / 碎碎念 / 自动看屏</td><td>走 <code>deepseek-web / deepseek-web-chat</code>，使用 DeepSeek 网页端免费额度，不扣 DSH 账号 API token / 钱包。</td></tr>
+      <tr><td>模型失败</td><td>不再自动回退到计费账号模型，直接报错。</td></tr>
+      <tr><td>连续对话记忆</td><td><code>chatMemoryRounds: 100</code>；1 轮 = 1 问 1 答，最多 200 条消息。</td></tr>
+      <tr><td>图片</td><td>网页端识图已接通：截图上传到网页，回复后自动删除这次网页会话。</td></tr>
+      <tr><td>启动</td><td>桥接可加入当前用户启动项；启动脚本自动找 Electron。</td></tr>
+      <tr><td>公开包</td><td>不含登录态、截图、记忆、日志、API Key，不写死本机盘符/用户名。</td></tr>
+    </table>
+    <div class="notice">网页端也有自己的免费额度、限流、验证码和风控。这是非官方浏览器自动化，不是 DeepSeek 官方 API，不保证无限或永久免费。DSH 普通对话不受本包影响，仍按你的 DSH 设置计费。</div>
+  </section>
 
-    <section class="card">
-      <h2>已包含的能力</h2>
-      <ul>
-        <li>右键「识别桌面」、常驻对话窗、发送时自动看屏、识别回复精简。</li>
-        <li>后台自动看屏主动搭话：<strong>鼠标静止 ≥800ms 才截屏</strong>；游戏/视频每 3 秒，普通新内容稳定 3 秒；右键可关。</li>
-        <li>15 分钟没人理自动吃白饭，20 分钟自己玩游戏。</li>
-        <li>每半小时报时；每天 08:00 / 12:00 / 20:00 天气；官方预警、暴雨/结冰/升温降温等提醒。</li>
-        <li>DeepSeek 账号聊天模式 + 账号余额查询。</li>
-      </ul>
-    </section>
+  <section class="card">
+    <h2>2. 下载后怎么配置</h2>
+    <ol>
+      <li>从 GitHub 下载 ZIP 或 <code>git clone</code>；把 <code>YM/</code> 与 <code>inm/</code> 放在同一父目录。</li>
+      <li>安装 <strong>DeepSeek Harness（DSH）</strong> 桌面版和官方 <code>dsh-pet@0.4.14</code>。退出 DSH，备份 profile 中 <code>node_modules\dsh-pet</code>，再用 <code>YM\dsh-pet</code> 整个替换。</li>
+      <li>把 <code>YM\web-deepseek-bridge</code> 放到例如 <code>%USERPROFILE%\.dsh\web-deepseek-bridge</code>。双击 <code>start-bridge.vbs</code>，在独立窗口里用微信扫码或手机验证码登录 DeepSeek 网页端。</li>
+      <li>按 <a href="优化清单与安装配置-1.2.1.md">优化清单与安装配置-1.2.1.md</a>，在 profile 的 <code>cordis.patch.yml</code> 中加入 <code>llm-pi-ai.providers.deepseek-web</code>（参考 <code>config/cordis.patch.web-bridge.sample.yml</code>）。已有其它 provider 不要覆盖。</li>
+      <li>把 <code>YM\config\main-config.jsonc</code> 放到 <code>%USERPROFILE%\.dsh\dsh-pet\main-config.jsonc</code>。不要忘记备份自己的 <code>memory.json</code> 等数据。</li>
+      <li>重启 DSH，右键大肥鱼 →「对话」发一句测试。首次使用桥接必须先登录网页端；<code>http://127.0.0.1:11436/health</code> 的 <code>loggedIn</code> 应为 true。</li>
+    </ol>
+    <p>要开机自启，双击 <code>web-deepseek-bridge\install-autostart.vbs</code>；不需要就运行 <code>uninstall-autostart.vbs</code>。</p>
+  </section>
 
-    <section class="card full">
-      <h2>在另一台 Windows 电脑上使用</h2>
-      <ol>
-        <li>把 <code>YM</code> 和 <code>inm</code> 两个文件夹<strong>一起</strong>复制到同一父目录下（保持同级，图片的相对引用才有效）。</li>
-        <li>目标电脑先安装 <strong>DeepSeek Harness（DSH）</strong> 并登录可用模型；这不是独立 exe，而是 <code>dsh-pet</code> 插件工程。</li>
-        <li>在 DSH 插件管理安装原版 <code>dsh-pet@0.4.14</code>，关闭 DSH；备份目标 profile 的 <code>node_modules/dsh-pet</code>，再用本副本的 <code>YM/dsh-pet</code> 整个替换（目录名保持 <code>dsh-pet</code>）。重启 DSH。</li>
-        <li>把 <code>config/main-config.jsonc</code> 合并到目标机器 DSH 数据目录的 <code>dsh-pet/main-config.jsonc</code>；如果目标账号没有 <code>deepseek-account</code> 提供商，删掉/改写 <code>chatModel</code>、<code>whisperModel</code>、<code>balanceProvider</code>，让桌宠跟随本机 DSH 的模型。</li>
-        <li>首次启动可能按原版机制联网下载 Electron 桌面助手运行时；天气与预警需联网访问公开天气接口。</li>
-      </ol>
-      <div class="notice"><b>路径约定：</b>本页的图片全部用 <code>../inm/docs/...</code> 引用；测试页脚本用 <code>../../../dsh-pet/runtime/electron-helper/shared-core.js</code>；运行时代码只使用包内相对资源和相对路由，没有写死 C:、F: 盘绝对路径。</div>
-    </section>
+  <section class="card">
+    <h2>3. DSH provider 示例</h2>
+    <pre>- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      deepseek-web:
+        displayName: DeepSeek 网页端
+        api: openai-completions
+        baseURL: http://127.0.0.1:11436/v1
+        timeoutMs: 75000
+        headers:
+          Authorization: "Bearer deepseek-web-local"
+        models:
+          - id: deepseek-web-chat
+            name: DeepSeek 网页端
+            contextWindow: 65536
+            maxTokens: 4096
+            input:
+              - text
+              - image</pre>
+    <p><code>Authorization</code> 是本机占位头，不要省略；不写会报 <code>No API key for provider: deepseek-web</code>。<code>input</code> 必须包含 <code>image</code>，否则截图会在 DSH 侧被拒绝。</p>
+  </section>
 
-    <section class="card full">
-      <h2>目录一览</h2>
-      <pre>deepY/
-├─ YM/                              ← 源码副本
-│  ├─ dsh-pet/                      ← 已打补丁的完整 dsh-pet 0.4.14 插件
-│  ├─ patches/dsh-pet-0.4.14/       ← 补丁 diff、已改文件、测试
-│  ├─ config/main-config.jsonc      ← 配置示例
-│  ├─ 使用说明.html
-│  └─ README.md
-└─ inm/                             ← 用到的图片（同级）
-   ├─ assets/memes · assets/pic · assets/logo.png ...
-   ├─ docs/official-logo.png · docs/official-tri-view.png · docs/icon.*
-   └─ 图片清单.json</pre>
-    </section>
-  </div>
-  <footer>大肥鱼 AI 陪伴桌宠 · 可移植源码副本 · 上游 PC2005-cloud/dsh-pet（MIT）</footer>
+  <section class="card">
+    <h2>4. 截图、附件和隐私：照片去哪了？</h2>
+    <ul>
+      <li><strong>本机附件库</strong>：<code>%USERPROFILE%\.dsh\attachments</code>，内容哈希文件名（很多没有扩展名）。实测机器上 200 个文件、约 48.8 MB，数量会继续增长。</li>
+      <li><strong>对话记忆引用</strong>：<code>%USERPROFILE%\.dsh\dsh-pet\memory.json</code> 的 <code>main.main.messages</code>；带 <code>image</code> 字段的消息保存的是 <code>attachmentId / mediaType / width / height / bytes</code> 引用，不是另一张图。</li>
+      <li><strong>网页上传临时文件</strong>：桥接把图片写到 <code>web-deepseek-bridge\tmp\</code>，上传完立即删除。</li>
+      <li><strong>DeepSeek 网页端</strong>：识图时截图会发送到你登录的 <code>chat.deepseek.com</code>；回复后自动删该网页会话，但服务端日志/备份不保证马上物理清除。</li>
+      <li>后台每秒的快速预览只在本机内存算 64×36 灰度指纹，不保存、不上传；只有真正触发识图/主动搭话的那一帧才存进附件库。</li>
+    </ul>
+    <p>想清理截图：先关闭桌宠和桥接，备份整个 dsh-pet 数据目录，再处理 <code>attachments</code> 和 <code>memory.json</code> 里对应带图消息。只删一边会造成引用丢失或残留文件。</p>
+    <p>公开包不含 <code>web-deepseek-bridge/profile/</code>（网页登录态）、截图、记忆或日志。运行后不要把 profile 上传/发给别人。</p>
+  </section>
+
+  <section class="card">
+    <h2>5. 排障一眼看</h2>
+    <table>
+      <tr><th>现象</th><th>处理</th></tr>
+      <tr><td><code>ECONNREFUSED 127.0.0.1:11436</code></td><td>桥接没开：双击 <code>start-bridge.vbs</code>，看托盘图标。</td></tr>
+      <tr><td><code>DeepSeek 网页端尚未登录</code></td><td>托盘 →「显示 DeepSeek 网页窗口」，重新扫码/验证码登录。</td></tr>
+      <tr><td><code>No API key for provider: deepseek-web</code></td><td>缺 <code>headers.Authorization</code> 占位头或配置未重载。</td></tr>
+      <tr><td><code>no adapter registered for provider "deepseek-web"</code></td><td><code>llm-pi-ai</code> 配置层级错了或没重启 DSH。</td></tr>
+      <tr><td>想看日志</td><td><code>web-deepseek-bridge\bridge.log</code> 与桌宠自己的 <code>dsh-pet-data\logs.txt</code>。</td></tr>
+    </table>
+    <p>完整步骤、升级旧版、更多排障：<a href="优化清单与安装配置-1.2.1.md">优化清单与安装配置-1.2.1.md</a>；桥接细节：<a href="web-deepseek-bridge/README.md">web-deepseek-bridge/README.md</a>。</p>
+  </section>
+
+  <footer>大肥鱼 AI 陪伴桌宠 · A large blue fat fish1.2.1 · 上游 PC2005-cloud/dsh-pet（MIT）</footer>
 </main>
 </body>
 </html>

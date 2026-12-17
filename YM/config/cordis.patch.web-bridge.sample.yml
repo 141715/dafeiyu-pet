@@ -1,0 +1,21 @@
+# 把 deepseek-web 追加到 DSH profile 的 cordis.patch.yml 的 llm-pi-ai.providers 下。
+# 如果已有 llm-pi-ai 条目，只合并 providers.deepseek-web，不要删除你自己的其它 provider。
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      deepseek-web:
+        displayName: DeepSeek 网页端
+        api: openai-completions
+        baseURL: http://127.0.0.1:11436/v1
+        timeoutMs: 75000
+        headers:
+          Authorization: "Bearer deepseek-web-local"
+        models:
+          - id: deepseek-web-chat
+            name: DeepSeek 网页端
+            contextWindow: 65536
+            maxTokens: 4096
+            input:
+              - text
+              - image

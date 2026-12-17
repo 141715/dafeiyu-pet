@@ -1,0 +1,7 @@
+{
+  "name": "dafeiyu-deepseek-web-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local DeepSeek web chat bridge for 大肥鱼",
+  "main": "main.cjs"
+}

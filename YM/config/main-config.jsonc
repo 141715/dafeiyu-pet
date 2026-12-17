@@ -1,6 +1,7 @@
 {
-  "chatModel": { "provider": "deepseek-account", "model": "deepseek-flash" },
-  "whisperModel": { "provider": "deepseek-account", "model": "deepseek-flash" },
+  "chatMemoryRounds": 100,
+  "chatModel": { "provider": "deepseek-web", "model": "deepseek-web-chat" },
+  "whisperModel": { "provider": "deepseek-web", "model": "deepseek-web-chat" },
   "balanceProvider": "deepseek-account",
   "pets": [
     {
